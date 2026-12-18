@@ -1,0 +1,73 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>RefuelUntilFull</AssemblyName>
+    <RootNamespace>RefuelUntilFull</RootNamespace>
+    <LangVersion>7.3</LangVersion>
+    <Platforms>AnyCPU</Platforms>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <Version>1.2.0</Version>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+
+    <!-- Aurora 3.x ships Aurora.exe as an x64 assembly while AuroraPatch.exe is AnyCPU. Referencing the former
+         from an AnyCPU project is fine (it loads in the 64-bit game process) but MSBuild warns about it. -->
+    <NoWarn>$(NoWarn);MSB3270</NoWarn>
+
+    <!-- Folder containing Aurora.exe, AuroraPatch.exe and 0Harmony.dll.
+         Default assumes this project sits in <Aurora>\Patches\RefuelUntilFull (two levels below the game folder). -->
+    <AuroraRoot Condition="'$(AuroraRoot)' == ''">$(MSBuildProjectDirectory)\..\..</AuroraRoot>
+  </PropertyGroup>
+
+  <Target Name="CheckAuroraRoot" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(AuroraRoot)\Aurora.exe')"
+           Text="Aurora.exe not found under AuroraRoot='$(AuroraRoot)'. Pass the correct folder, e.g. -p:AuroraRoot=&quot;C:\Games\Aurora&quot;" />
+    <Error Condition="!Exists('$(AuroraRoot)\AuroraPatch.exe')"
+           Text="AuroraPatch.exe not found under AuroraRoot='$(AuroraRoot)'. Install AuroraPatch into your Aurora folder first." />
+    <Error Condition="!Exists('$(AuroraRoot)\0Harmony.dll')"
+           Text="0Harmony.dll not found under AuroraRoot='$(AuroraRoot)'. It ships with AuroraPatch." />
+  </Target>
+
+  <ItemGroup>
+    <Reference Include="Aurora">
+      <HintPath>$(AuroraRoot)\Aurora.exe</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="AuroraPatch">
+      <HintPath>$(AuroraRoot)\AuroraPatch.exe</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(AuroraRoot)\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+
+    <!-- Safety net: Aurora's own assemblies that its public types mention in signatures. Only picked up if present,
+         and only ever needed if the compiler reports CS0012 ("type is defined in an assembly that is not referenced"). -->
+    <Reference Include="System.Data.SQLite" Condition="Exists('$(AuroraRoot)\System.Data.SQLite.dll')">
+      <HintPath>$(AuroraRoot)\System.Data.SQLite.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="EntityFramework" Condition="Exists('$(AuroraRoot)\EntityFramework.dll')">
+      <HintPath>$(AuroraRoot)\EntityFramework.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="DeployToPatchesFolder" AfterTargets="Build">
+    <PropertyGroup>
+      <PatchDeployDir>$(AuroraRoot)\Patches\RefuelUntilFull</PatchDeployDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <!-- Every reference is Private=false, so this is just RefuelUntilFull.dll. -->
+      <DeployFiles Include="$(TargetDir)*.dll" />
+    </ItemGroup>
+    <MakeDir Directories="$(PatchDeployDir)" />
+    <Copy SourceFiles="@(DeployFiles)" DestinationFolder="$(PatchDeployDir)" />
+    <Message Importance="high" Text="Deployed @(DeployFiles->'%(Filename)%(Extension)', ', ') -> $(PatchDeployDir)" />
+  </Target>
+
+</Project>
