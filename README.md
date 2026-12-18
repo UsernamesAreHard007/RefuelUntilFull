@@ -1,6 +1,6 @@
 # Refuel Until Full (AuroraPatch mod)
 
-**Targets Aurora C# 3.3.1.** (Hard-coded to 3.3.1 obfuscated member names; version 1.0.x targeted 2.7.1 and is not compatible with 3.3.1.)
+**Targets Aurora C# 3.3.1.**
 
 Adds two fleet orders that behave like Aurora's standard refuel orders, but **only complete once every ship in the fleet is full**—the same idea as *Load All Minerals Until Full*:
 
